@@ -13,13 +13,12 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout Repository
+      - name: Checkout
         uses: actions/checkout@v4
 
       - name: Extract SRC
         run: |
           unzip -o RaZeCord-Android-SRC.zip -d extracted
-          find extracted -name settings.gradle -o -name settings.gradle.kts
 
       - name: Setup Java
         uses: actions/setup-java@v4
@@ -29,27 +28,31 @@ jobs:
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
-
-      - name: Accept SDK Licenses
-        run: yes | sdkmanager --licenses
-
-      - name: Install SDK Packages
-        run: |
-          sdkmanager --install \
-            "platform-tools" \
-            "platforms;android-35" \
-            "build-tools;35.0.0"
+        with:
+          accept-android-sdk-licenses: true
+          packages: |
+            platform-tools
+            platforms;android-35
+            build-tools;35.0.0
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
 
+      - name: Locate Project
+        id: project
+        run: |
+          DIR=$(dirname "$(find extracted -name settings.gradle -o -name settings.gradle.kts | head -n 1)")
+          if [ -z "$DIR" ]; then
+            echo "Gradle project not found!"
+            exit 1
+          fi
+          echo "dir=$DIR" >> "$GITHUB_OUTPUT"
+
       - name: Build APK
         run: |
-          PROJECT_DIR=$(dirname "$(find extracted -name settings.gradle -o -name settings.gradle.kts | head -n 1)")
-          echo "Project directory: $PROJECT_DIR"
-          cd "$PROJECT_DIR"
+          cd "${{ steps.project.outputs.dir }}"
           gradle assembleDebug
 
       - name: Upload APK
