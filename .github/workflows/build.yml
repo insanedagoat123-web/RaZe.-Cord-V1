@@ -18,8 +18,8 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Extract project ZIP
-        run: unzip -o RaZeCord-Ready-to-Build.zip -d .
+      - name: Extract RaZeCord
+        run: unzip -o RaZeCord-Android-SRC.zip -d extracted
 
       - name: Set up Java
         uses: actions/setup-java@v4
@@ -43,10 +43,10 @@ jobs:
           gradle-version: '8.9'
 
       - name: Build RaZeCord APK
-        run: gradle --no-daemon assembleDebug
+        run: gradle --no-daemon -p extracted/RaZeCord-Android assembleDebug
 
-      - name: Upload APK
+      - name: Upload RaZeCord APK
         uses: actions/upload-artifact@v4
         with:
           name: RaZeCord-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: extracted/RaZeCord-Android/app/build/outputs/apk/debug/app-debug.apk
