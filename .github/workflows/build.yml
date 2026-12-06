@@ -2,65 +2,51 @@
 name: Build RaZeCord APK
 
 on:
-  workflow_dispatch:
   push:
-    paths:
-      - 'RaZeCord-Android-SRC.zip'
-      - '.github/workflows/build.yml'
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Extract SRC
-        run: |
-          unzip -o RaZeCord-Android-SRC.zip -d extracted
+      - name: Extract project ZIP
+        run: unzip -o RaZeCord-Ready-to-Build.zip -d .
 
-      - name: Setup Java
+      - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Setup Android SDK
+      - name: Install Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Accept Licenses
-        run: yes | sdkmanager --licenses
-
-      - name: Install Android Packages
+      - name: Install SDK packages
         run: |
+          yes | sdkmanager --licenses
           sdkmanager --install "platform-tools"
           sdkmanager --install "platforms;android-35"
           sdkmanager --install "build-tools;35.0.0"
 
-      - name: Setup Gradle
+      - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
 
-      - name: Find Project
-        id: project
-        run: |
-          DIR=$(dirname "$(find extracted -name settings.gradle -o -name settings.gradle.kts | head -n 1)")
-          if [ ! -f "$DIR/app/build.gradle" ] && [ ! -f "$DIR/app/build.gradle.kts" ]; then
-            echo "App Gradle file not found"
-            exit 1
-          fi
-          echo "dir=$DIR" >> "$GITHUB_OUTPUT"
-
-      - name: Build APK
-        run: |
-          cd "${{ steps.project.outputs.dir }}"
-          gradle assembleDebug
+      - name: Build RaZeCord APK
+        run: gradle --no-daemon assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: RaZeCord-APK
-          path: extracted/**/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
+          path: app/build/outputs/apk/debug/app-debug.apk
